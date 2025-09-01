@@ -1,0 +1,103 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hanul's Teacher Page</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f9f9f9; margin: 0; padding: 0; }
+    header { background: #c8102e; color: #fff; padding: 15px; font-size: 20px; text-align: center; font-weight: bold; }
+    .container { max-width: 700px; margin: 20px auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    button { margin-top: 10px; padding: 10px; background: #c8102e; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+    button:hover { background: #a50e25; }
+    #qrcode { margin: 20px 0; text-align: center; }
+    table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+    th, td { padding: 8px; border: 1px solid #ccc; text-align: center; }
+    th { background-color: #c8102e; color: white; }
+    #loginBox { text-align: center; margin-top: 30px; }
+  </style>
+</head>
+<body>
+<header>Hanul's Teacher Page</header>
+<div class="container" id="loginBox">
+  <h2>Enter Admin Password</h2>
+  <input type="password" id="password" placeholder="Enter password">
+  <button onclick="login()">Login</button>
+  <p id="loginError" style="color:red;"></p>
+</div>
+
+<div class="container" id="mainBox" style="display:none;">
+  <h2>Session Management</h2>
+  <button id="generateSession">Generate Session Code & QR</button>
+  <p><b>Session Code:</b> <span id="sessionCodeDisplay">Not generated</span></p>
+  <div id="qrcode"></div>
+
+  <h2>Attendance List</h2>
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Student ID</th><th>Email</th><th>Check-in Time</th></tr>
+    </thead>
+    <tbody id="attendanceBody"></tbody>
+  </table>
+  <button id="exportBtn">Export to CSV</button>
+</div>
+
+<script>
+const PASSWORD = "hanul123"; 
+let currentSession = "";
+let attendanceData = [];
+
+function login() {
+  const input = document.getElementById("password").value;
+  if (input === PASSWORD) {
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("mainBox").style.display = "block";
+  } else {
+    document.getElementById("loginError").textContent = "Incorrect password!";
+  }
+}
+
+document.getElementById("generateSession").addEventListener("click", () => {
+  currentSession = Math.random().toString(36).substring(2, 8).toUpperCase();
+  localStorage.setItem("currentSession", currentSession);
+  document.getElementById("sessionCodeDisplay").textContent = currentSession;
+  document.getElementById("qrcode").innerHTML = "";
+  new QRCode(document.getElementById("qrcode"), {
+    text: window.location.origin + "/student.html",
+    width: 150,
+    height: 150
+  });
+  loadAttendance();
+});
+
+function loadAttendance() {
+  attendanceData = JSON.parse(localStorage.getItem("attendance")) || [];
+  const tbody = document.getElementById("attendanceBody");
+  tbody.innerHTML = "";
+  attendanceData
+    .filter(a => a.session === currentSession)
+    .forEach(row => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${row.name}</td><td>${row.id}</td><td>${row.email}</td><td>${row.time}</td>`;
+      tbody.appendChild(tr);
+    });
+}
+
+document.getElementById("exportBtn").addEventListener("click", () => {
+  if (!attendanceData.length) return alert("No attendance data.");
+  let csv = "Name,Student ID,Email,Time\n";
+  attendanceData
+    .filter(a => a.session === currentSession)
+    .forEach(r => { csv += `${r.name},${r.id},${r.email},${r.time}\n`; });
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "attendance.csv";
+  a.click();
+});
+</script>
+</body>
+</html>
